@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Staggered Difference-in-Differences — Callaway & Sant'Anna</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+
+<style>
+:root{
+  --paper:#f3f4f0;
+  --panel:#fbfbf9;
+  --ink:#18222c;
+  --muted:#5b6670;
+  --hair:#dcdcd4;
+  --hair-soft:#e7e7df;
+  --treated:#b14a32;
+  --treated-soft:#f2e1db;
+  --control:#2f6f86;
+  --control-soft:#dfeaee;
+  --notyet:#5fa3b8;
+  --gold:#bb8a23;
+  --gold-soft:#f6ecd1;
+  --forbidden:#a79f99;
+  --pre:#eef0ea;
+  --serif:"EB Garamond",Georgia,"Times New Roman",serif;
+  --sans:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"DM Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--serif);
+  font-size:19px;
+  line-height:1.62;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:820px;margin:0 auto;padding:0 22px}
+
+/* ---------- header ---------- */
+.masthead{padding:64px 0 30px;border-bottom:1.5px solid var(--ink)}
+.kicker{
+  font-family:var(--mono);font-size:12.5px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--treated);margin:0 0 18px;font-weight:500;
+}
+h1{
+  font-family:var(--serif);font-weight:600;font-size:clamp(34px,7vw,52px);
+  line-height:1.04;letter-spacing:-.01em;margin:0 0 18px;
+}
+h1 em{font-style:italic;color:var(--muted)}
+.standfirst{font-size:21px;color:#33404c;margin:0;max-width:62ch}
+.byline{
+  font-family:var(--sans);font-size:13.5px;color:var(--muted);
+  margin:26px 0 0;letter-spacing:.01em;
+}
+.byline strong{color:var(--ink);font-weight:600}
+
+/* ---------- section scaffolding ---------- */
+section{padding:52px 0;border-bottom:1px solid var(--hair-soft)}
+.eyebrow{
+  display:flex;align-items:baseline;gap:14px;margin:0 0 8px;
+  font-family:var(--mono);font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+}
+.eyebrow .num{
+  color:var(--treated);font-weight:500;
+  border:1.4px solid var(--treated);border-radius:50%;
+  width:30px;height:30px;display:inline-grid;place-items:center;font-size:13px;flex:none;
+}
+h2{font-family:var(--serif);font-weight:600;font-size:clamp(26px,5vw,34px);line-height:1.1;margin:0 0 16px;letter-spacing:-.005em}
+h3{font-family:var(--sans);font-weight:600;font-size:16px;letter-spacing:.01em;margin:30px 0 10px}
+p{margin:0 0 16px;max-width:66ch}
+.lead{font-size:20px}
+strong{font-weight:600}
+.tt{font-family:var(--mono);font-size:.88em;background:#ecede7;padding:1px 6px;border-radius:4px}
+
+/* ---------- the matrix signature ---------- */
+.matrix-shell{
+  margin:24px 0 10px;background:var(--panel);
+  border:1.5px solid var(--ink);border-radius:6px;overflow:hidden;
+}
+.matrix-head{
+  display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;
+  padding:16px 18px;border-bottom:1px solid var(--hair);background:#f7f7f2;
+}
+.matrix-title{font-family:var(--sans);font-weight:600;font-size:14px;letter-spacing:.01em}
+.ctrl-toggle{display:inline-flex;border:1.4px solid var(--hair);border-radius:999px;background:#fff;padding:3px}
+.ctrl-toggle button{
+  font-family:var(--sans);font-size:12.5px;font-weight:600;border:none;background:none;color:var(--muted);
+  padding:6px 13px;border-radius:999px;cursor:pointer;letter-spacing:.01em;transition:.18s;min-height:34px;
+}
+.ctrl-toggle button[aria-pressed="true"]{background:var(--control);color:#fff}
+.matrix-scroll{overflow-x:auto;padding:10px 14px 16px;
+  background-image:linear-gradient(var(--hair-soft) 1px,transparent 1px),linear-gradient(90deg,var(--hair-soft) 1px,transparent 1px);
+  background-size:26px 26px;background-position:-1px -1px;
+}
+table.matrix{border-collapse:separate;border-spacing:5px;margin:6px auto;font-family:var(--mono)}
+table.matrix th{
+  font-family:var(--sans);font-weight:600;font-size:11.5px;color:var(--muted);
+  padding:4px 2px;text-align:center;white-space:nowrap;
+}
+table.matrix th.rowlab{text-align:right;padding-right:10px;cursor:pointer;font-size:12px}
+table.matrix th.rowlab .yr{display:block;font-size:10px;color:var(--muted);font-weight:500}
+.cell{
+  width:42px;height:38px;border-radius:5px;border:1.4px solid transparent;
+  display:grid;place-items:center;font-size:13px;cursor:default;position:relative;transition:.15s;
+  background:var(--pre);color:#9aa0a3;
+}
+.cell.post{background:var(--treated-soft);color:var(--treated);cursor:pointer;font-weight:500}
+.cell.post:hover{filter:brightness(.97)}
+.cell.ref{outline:2px dashed var(--muted);outline-offset:-1px}
+.cell.never{background:var(--control-soft);color:var(--control)}
+.cell.notyetpool{background:var(--control-soft);color:var(--control)}
+.cell.forbidden{background:repeating-linear-gradient(45deg,#eceae6,#eceae6 4px,#e0ddd7 4px,#e0ddd7 8px);color:var(--forbidden)}
+/* selection highlighting */
+.cell.sel-treat{border-color:var(--treated);background:var(--treated);color:#fff;box-shadow:0 2px 8px rgba(177,74,50,.28)}
+.cell.sel-treat-ref{border-color:var(--treated);background:#fff;color:var(--treated)}
+.cell.sel-ctrl{border-color:var(--control);background:var(--control);color:#fff;box-shadow:0 2px 8px rgba(47,111,134,.26)}
+.cell.sel-ctrl-ref{border-color:var(--control);background:#fff;color:var(--control)}
+.matrix-rowtag{cursor:pointer}
+.rowlab.active{color:var(--treated)}
+
+.legend{display:flex;flex-wrap:wrap;gap:7px 16px;padding:0 4px;margin:14px 0 2px;font-family:var(--sans);font-size:12px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.swatch{width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,.08);flex:none}
+.sw-post{background:var(--treated-soft)}
+.sw-ctrl{background:var(--control-soft)}
+.sw-pre{background:var(--pre)}
+.sw-forb{background:repeating-linear-gradient(45deg,#eceae6,#eceae6 3px,#e0ddd7 3px,#e0ddd7 6px)}
+
+/* readout */
+.readout{
+  margin:20px 0 0;background:var(--panel);border:1.5px solid var(--hair);border-left:4px solid var(--gold);
+  border-radius:6px;padding:18px 20px;
+}
+.readout .rtitle{font-family:var(--sans);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+.formula{font-family:var(--mono);font-size:15px;line-height:2;margin:0;overflow-x:auto}
+.formula .t{color:var(--treated);font-weight:500}
+.formula .c{color:var(--control);font-weight:500}
+.formula .r{color:var(--gold);font-weight:500;background:var(--gold-soft);padding:1px 7px;border-radius:4px}
+.formula .op{color:var(--muted)}
+.rnote{font-family:var(--sans);font-size:13px;color:var(--muted);margin:14px 0 0;line-height:1.55}
+
+/* equation blocks */
+.eqcard{
+  background:var(--panel);border:1px solid var(--hair);border-radius:6px;
+  padding:6px 18px;margin:18px 0;overflow-x:auto;
+}
+.eqcaption{font-family:var(--sans);font-size:13px;color:var(--muted);margin:2px 0 14px;line-height:1.55}
+
+/* comparison chips */
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:22px 0 6px}
+.chip{border:1.4px solid var(--hair);border-radius:6px;padding:15px 16px;background:var(--panel)}
+.chip.good{border-color:var(--control)}
+.chip.bad{border-color:var(--treated);background:repeating-linear-gradient(135deg,#fbfbf9,#fbfbf9 13px,#f6efed 13px,#f6efed 14px)}
+.chip .tag{font-family:var(--sans);font-size:11px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;margin:0 0 7px}
+.chip.good .tag{color:var(--control)}
+.chip.bad .tag{color:var(--treated)}
+.chip p{font-family:var(--sans);font-size:13.5px;line-height:1.5;margin:0;color:#3a444e}
+
+/* assumptions */
+.assume{display:grid;gap:13px;margin:22px 0 6px}
+.assume .row{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:start;
+  border-top:1px solid var(--hair-soft);padding-top:13px}
+.assume .ab{font-family:var(--mono);font-size:12px;color:#fff;background:var(--ink);border-radius:4px;
+  padding:4px 9px;white-space:nowrap;height:fit-content;letter-spacing:.04em}
+.assume .at{font-family:var(--sans);font-size:14.5px;line-height:1.5;color:#33404c}
+.assume .at b{font-family:var(--serif);font-size:17px;color:var(--ink);display:block;margin-bottom:2px;font-weight:600}
+
+/* estimator tabs */
+.tabs{display:flex;gap:6px;margin:22px 0 0;flex-wrap:wrap}
+.tabs button{
+  font-family:var(--sans);font-weight:600;font-size:13.5px;letter-spacing:.01em;
+  border:1.4px solid var(--hair);background:var(--panel);color:var(--muted);
+  padding:9px 16px;border-radius:6px 6px 0 0;cursor:pointer;border-bottom:none;min-height:40px;transition:.16s;
+}
+.tabs button[aria-selected="true"]{color:var(--ink);background:#fff;border-color:var(--ink);position:relative;z-index:2}
+.tabpanel{border:1.4px solid var(--ink);border-radius:0 6px 6px 6px;background:#fff;padding:8px 20px 18px;margin-top:-1.4px}
+.tabpanel h3{margin-top:18px}
+.dr-badge{display:inline-block;font-family:var(--sans);font-size:11.5px;font-weight:600;color:#fff;background:var(--gold);
+  padding:3px 9px;border-radius:4px;letter-spacing:.04em;margin-bottom:4px}
+
+/* event study svg */
+.es-wrap{background:var(--panel);border:1.5px solid var(--ink);border-radius:6px;padding:18px 14px 8px;margin:22px 0 8px}
+.es-wrap svg{display:block;width:100%;height:auto;font-family:var(--mono)}
+.es-cap{font-family:var(--sans);font-size:12.5px;color:var(--muted);text-align:center;margin:4px 0 4px}
+
+/* aggregation cards */
+.agg{display:grid;gap:0;margin:20px 0 4px}
+.agg .a{border-top:1px solid var(--hair);padding:16px 0}
+.agg .a:last-child{border-bottom:1px solid var(--hair)}
+.agg .alab{font-family:var(--sans);font-weight:600;font-size:15px;margin:0 0 4px}
+.agg .ades{font-family:var(--sans);font-size:13.5px;color:var(--muted);margin:0 0 10px;line-height:1.5}
+
+/* footer / practice */
+.tools{background:var(--ink);color:#e9eae4;border-radius:6px;padding:24px 24px;margin:26px 0 0}
+.tools h3{color:#fff;margin:0 0 12px}
+.tools p{font-family:var(--sans);font-size:14px;line-height:1.6;color:#c8ccc4;max-width:none}
+.tools code{font-family:var(--mono);font-size:13px;background:#283642;color:#f0e6cf;padding:2px 7px;border-radius:4px}
+.tools a{color:#e6c987}
+footer.end{padding:40px 0 70px;text-align:center;font-family:var(--sans);font-size:12.5px;color:var(--muted)}
+footer.end a{color:var(--treated)}
+
+@media (max-width:560px){
+  body{font-size:18px}
+  .chips{grid-template-columns:1fr}
+  h1{font-size:34px}
+  .assume .row{grid-template-columns:1fr;gap:6px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:3px}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="masthead">
+    <p class="kicker">Causal inference · panel methods</p>
+    <h1>Staggered<br>difference&#8209;in&#8209;differences <em>made legible</em></h1>
+    <p class="standfirst">When units adopt a policy at different times, the familiar two-way fixed-effects regression quietly breaks. Callaway and Sant'Anna rebuild the estimator from a single honest comparison and let you put it back together however the question demands.</p>
+    <p class="byline">After <strong>Callaway &amp; Sant'Anna (2021)</strong>, <em>Journal of Econometrics</em> · an interactive primer</p>
+  </header>
+
+  <!-- 1. THE PROBLEM -->
+  <section>
+    <div class="eyebrow"><span class="num">1</span><span>Why the usual regression fails</span></div>
+    <h2>The forbidden comparison</h2>
+    <p class="lead">The standard tool is two-way fixed effects: regress the outcome on unit dummies, period dummies, and a single treatment indicator. With one common adoption date it is fine. With staggered timing it is not.</p>
+    <p>The single coefficient is a weighted average of every possible 2&times;2 comparison in the data, and some of those weights can turn negative. The culprit is that already-treated units get used as a control group for units treated later. Their outcomes are already moving because of their own treatment, so they make a contaminated counterfactual. Goodman-Bacon (2021) made this decomposition explicit.</p>
+    <div class="chips">
+      <div class="chip good">
+        <p class="tag">Clean</p>
+        <p>A newly treated cohort compared against units not yet treated. The control is still sitting at its untreated baseline, so the contrast is honest.</p>
+      </div>
+      <div class="chip bad">
+        <p class="tag">Forbidden</p>
+        <p>A late cohort compared against an early cohort that is <em>already</em> treated. The control is moving for its own reasons, biasing the contrast and earning a negative weight.</p>
+      </div>
+    </div>
+    <p style="margin-top:20px">The fix is not a cleverer regression. It is to stop averaging first. Estimate each clean comparison on its own, then choose the average you actually want.</p>
+  </section>
+
+  <!-- 2. BUILDING BLOCK + MATRIX -->
+  <section>
+    <div class="eyebrow"><span class="num">2</span><span>The building block</span></div>
+    <h2>One cohort, one period: ATT(g,&nbsp;t)</h2>
+    <p class="lead">Define a group <strong>g</strong> by the period a unit was first treated, and ask what treatment did for that group in period <strong>t</strong>. That single number is the group-time average treatment effect.</p>
+
+    <div class="eqcard"><div data-tex="\text{ATT}(g,t) = \mathbb{E}\!\left[\, Y_t(g) - Y_t(0) \mid G_g = 1 \,\right]"></div></div>
+    <p class="eqcaption"><span class="tt">Y_t(g)</span> is the outcome had the unit been first treated at g; <span class="tt">Y_t(0)</span> is the outcome had it never been treated. We only ever see one of them, so identification does the rest.</p>
+
+    <p>Under parallel trends and no anticipation, each ATT(g,t) is recovered by one difference of differences: how the cohort changed from its pre-treatment reference period <strong>g&minus;1</strong> to period <strong>t</strong>, minus how a clean control group changed over exactly the same window.</p>
+
+    <div class="eqcard"><div data-tex="\text{ATT}(g,t) = \underbrace{\mathbb{E}\!\left[ Y_t - Y_{g-1} \mid G_g = 1 \right]}_{\text{treated cohort's change}} \;-\; \underbrace{\mathbb{E}\!\left[ Y_t - Y_{g-1} \mid \text{control} \right]}_{\text{control group's change}}"></div></div>
+
+    <h3>Try it: pick a cell, choose a control group</h3>
+    <p style="font-family:var(--sans);font-size:14.5px;color:#3a444e;max-width:64ch">Three cohorts adopt a policy in 2003, 2006 and 2009; one group never does. Tap any shaded post-treatment cell to see the exact four values that build its estimate. Switch the control rule to watch the comparison pool change.</p>
+
+    <div class="matrix-shell">
+      <div class="matrix-head">
+        <span class="matrix-title">Group &times; time panel — select ATT(g,&nbsp;t)</span>
+        <span class="ctrl-toggle" role="group" aria-label="control group">
+          <button id="ctrl-never" aria-pressed="true">Never-treated</button>
+          <button id="ctrl-notyet" aria-pressed="false">Not-yet-treated</button>
+        </span>
+      </div>
+      <div class="matrix-scroll">
+        <table class="matrix" id="matrix"><tbody></tbody></table>
+      </div>
+      <div class="legend">
+        <span><span class="swatch sw-post"></span>Treated cohort, post</span>
+        <span><span class="swatch sw-ctrl"></span>Eligible control</span>
+        <span><span class="swatch sw-pre"></span>Pre-treatment</span>
+        <span><span class="swatch sw-forb"></span>Already treated (excluded)</span>
+      </div>
+    </div>
+
+    <div class="readout" id="readout" aria-live="polite">
+      <p class="rtitle" id="readout-title">ATT(2003 cohort, 2005)</p>
+      <p class="formula" id="readout-formula"></p>
+      <p class="rnote" id="readout-note"></p>
+    </div>
+  </section>
+
+  <!-- 3. ASSUMPTIONS -->
+  <section>
+    <div class="eyebrow"><span class="num">3</span><span>What has to be true</span></div>
+    <h2>Three assumptions hold it up</h2>
+    <p class="lead">The disaggregation is only as credible as the conditions that license each clean comparison.</p>
+    <div class="assume">
+      <div class="row">
+        <span class="ab">PT</span>
+        <span class="at"><b>Parallel trends</b>Absent treatment, the treated cohort and the control group would have moved in step. This can be assumed flat-out, or only after conditioning on covariates X.</span>
+      </div>
+      <div class="row">
+        <span class="ab">NA</span>
+        <span class="at"><b>No anticipation</b>Units do not change behaviour before treatment actually arrives, so period g&minus;1 is a genuine untreated baseline.</span>
+      </div>
+      <div class="row">
+        <span class="ab">OV</span>
+        <span class="at"><b>Overlap</b>For every covariate profile in the treated cohort there are comparable control units, so propensity scores stay bounded away from one.</span>
+      </div>
+    </div>
+    <div class="eqcard" style="margin-top:24px"><div data-tex="\textbf{Conditional parallel trends:}\quad \mathbb{E}[Y_t - Y_{t-1}\mid X, G_g{=}1] = \mathbb{E}[Y_t - Y_{t-1}\mid X,\, C{=}1]"></div></div>
+    <p class="eqcaption">Here <span class="tt">C = 1</span> marks a unit in the chosen control pool. Conditioning on X is what makes the doubly robust machinery below worth the trouble.</p>
+  </section>
+
+  <!-- 4. ESTIMATION -->
+  <section>
+    <div class="eyebrow"><span class="num">4</span><span>How each cell is estimated</span></div>
+    <h2>Three roads to the same ATT(g,&nbsp;t)</h2>
+    <p class="lead">With covariates in play, the conditional difference of differences can be estimated three ways. They target the same quantity; they differ in what you must get right.</p>
+
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-or" aria-selected="true" aria-controls="panel-or">Outcome regression</button>
+      <button role="tab" id="tab-ipw" aria-selected="false" aria-controls="panel-ipw">IPW</button>
+      <button role="tab" id="tab-dr" aria-selected="false" aria-controls="panel-dr">Doubly robust</button>
+    </div>
+
+    <div class="tabpanel" id="panel-or" role="tabpanel" aria-labelledby="tab-or">
+      <h3>Model the outcome</h3>
+      <div data-tex="\text{ATT}^{\text{reg}}(g,t) = \mathbb{E}\!\left[\frac{G_g}{\mathbb{E}[G_g]}\Big( (Y_t - Y_{g-1}) - m^{C}_{g,t}(X) \Big)\right]"></div>
+      <p class="eqcaption" style="margin-top:14px"><span class="tt">m&#x1d9c;</span> is the control group's expected change given X, fitted on controls and then predicted onto the treated cohort. Honest only if that outcome model is correctly specified.</p>
+    </div>
+
+    <div class="tabpanel" id="panel-ipw" role="tabpanel" aria-labelledby="tab-ipw" hidden>
+      <h3>Re-weight the controls</h3>
+      <div data-tex="\text{ATT}^{\text{ipw}}(g,t) = \mathbb{E}\!\left[\left(\frac{G_g}{\mathbb{E}[G_g]} - \frac{\dfrac{p_g(X)\,C}{1-p_g(X)}}{\mathbb{E}\!\left[\dfrac{p_g(X)\,C}{1-p_g(X)}\right]}\right)(Y_t - Y_{g-1})\right]"></div>
+      <p class="eqcaption" style="margin-top:14px">Following Abadie (2005). The propensity score <span class="tt">p_g(X)=P(G_g{=}1\mid X,\,G_g{+}C{=}1)</span> tilts controls to look like the treated cohort. Honest only if that propensity model is correct.</p>
+    </div>
+
+    <div class="tabpanel" id="panel-dr" role="tabpanel" aria-labelledby="tab-dr" hidden>
+      <span class="dr-badge">Default in practice</span>
+      <h3>Combine both — Sant'Anna &amp; Zhao (2020)</h3>
+      <div data-tex="\text{ATT}^{\text{dr}}(g,t) = \mathbb{E}\!\left[\left(\frac{G_g}{\mathbb{E}[G_g]} - \frac{\dfrac{p_g(X)\,C}{1-p_g(X)}}{\mathbb{E}\!\left[\dfrac{p_g(X)\,C}{1-p_g(X)}\right]}\right)\!\Big((Y_t - Y_{g-1}) - m^{C}_{g,t}(X)\Big)\right]"></div>
+      <p class="eqcaption" style="margin-top:14px">The estimate stays consistent if <em>either</em> the propensity model or the outcome model is right, not necessarily both. That double protection is why this is the workhorse specification reported by the software.</p>
+    </div>
+
+    <h3 style="margin-top:30px">Control group, two flavours</h3>
+    <p>Either definition can sit in the equations above; the toggle in section&nbsp;2 swaps between them.</p>
+    <div class="eqcard"><div data-tex="\textbf{Never-treated:}\;\; \mathbb{E}[Y_t - Y_{g-1}\mid C{=}1] \qquad\qquad \textbf{Not-yet-treated:}\;\; \mathbb{E}[Y_t - Y_{g-1}\mid D_t{=}0,\, G_g{=}0]"></div></div>
+    <p class="eqcaption">Never-treated is the cleanest comparison. Not-yet-treated keeps more units in the pool early on, trading a touch of robustness for precision; under parallel trends both identify the same ATT(g,t).</p>
+  </section>
+
+  <!-- 5. AGGREGATION -->
+  <section>
+    <div class="eyebrow"><span class="num">5</span><span>Putting it back together</span></div>
+    <h2>Choose the average, after the fact</h2>
+    <p class="lead">Now that every cell is estimated cleanly, you aggregate deliberately rather than letting a regression do it for you. The most common summary collapses cells by exposure length <span class="tt">e = t &minus; g</span> into an event study.</p>
+
+    <div class="eqcard"><div data-tex="\theta_{\text{es}}(e) = \sum_{g} \mathbf{1}\{g+e \le \mathcal{T}\}\, P(G=g \mid g+e \le \mathcal{T})\,\text{ATT}(g,\,g+e)"></div></div>
+
+    <div class="es-wrap">
+      <svg id="eventstudy" viewBox="0 0 620 320" role="img" aria-label="Event-study plot of dynamic treatment effects by years since treatment"></svg>
+      <p class="es-cap">Dynamic effects from the panel above. Pre-treatment estimates sit at zero — a visual test of parallel trends — and the effect grows with exposure.</p>
+    </div>
+
+    <p>Other aggregations answer other questions. Each is a weighted average of the same building blocks, so there is no hidden contamination.</p>
+
+    <div class="agg">
+      <div class="a">
+        <p class="alab">By group</p>
+        <p class="ades">How much did each cohort gain across all its treated periods?</p>
+        <div data-tex="\theta_{\text{sel}}(g) = \frac{1}{\mathcal{T}-g+1}\sum_{t=g}^{\mathcal{T}} \text{ATT}(g,t)"></div>
+      </div>
+      <div class="a">
+        <p class="alab">By calendar time</p>
+        <p class="ades">What was the effect in a given period, across whoever was treated by then?</p>
+        <div data-tex="\theta_{c}(t) = \sum_{g} \mathbf{1}\{g \le t\}\, P(G=g \mid g \le t)\,\text{ATT}(g,t)"></div>
+      </div>
+      <div class="a">
+        <p class="alab">Overall</p>
+        <p class="ades">A single headline number, weighting groups by their share of the treated population.</p>
+        <div data-tex="\theta^{O} = \sum_{g} \sum_{t \ge g} w_{g,t}\,\text{ATT}(g,t), \qquad \sum_{g}\sum_{t\ge g} w_{g,t}=1"></div>
+      </div>
+    </div>
+
+    <div class="tools">
+      <h3>In the software</h3>
+      <p>The R package <code>did</code> estimates the cells with <code>att_gt()</code> and aggregates with <code>aggte()</code>; the doubly robust estimator with a not-yet-treated control is the default. In Stata the equivalent is <code>csdid</code> (paired with <code>estat event</code>), and the Python port lives in the <code>differences</code> package. Each returns ATT(g,t), the event study, and simultaneous confidence bands that correct for testing many cells at once.</p>
+    </div>
+  </section>
+
+  <footer class="end">
+    <p>Built around Callaway &amp; Sant'Anna (2021). Figures use a synthetic panel for illustration.<br>Toggle the control group and tap the matrix to rebuild any estimate from its parts.</p>
+  </footer>
+
+</div>
+
+<script>
+/* ===================== synthetic panel ===================== */
+const YEARS = [2001,2002,2003,2004,2005,2006,2007,2008,2009,2010];
+const TMIN = 2001, TMAX = 2010;
+const TAU = [1.4,2.6,3.5,4.1,4.5,4.8,5.0]; // dynamic effect by exposure e=0..6+
+const tau = e => e < 0 ? 0 : TAU[Math.min(e, TAU.length-1)];
+const SLOPE = 2;
+
+const COHORTS = [
+  {id:'g3', first:2003, base:10, label:'2003 cohort'},
+  {id:'g6', first:2006, base:12, label:'2006 cohort'},
+  {id:'g9', first:2009, base:11, label:'2009 cohort'},
+];
+const NEVER = {id:'never', first:Infinity, base:9, label:'Never treated'};
+const ALL = [...COHORTS, NEVER];
+
+const y0 = (g,yr) => g.base + SLOPE*(yr - 2001);
+const yObs = (g,yr) => y0(g,yr) + (yr >= g.first ? tau(yr - g.first) : 0);
+
+let controlMode = 'never'; // or 'notyet'
+let sel = {cohort:'g3', year:2005};
+
+/* control pool for a given target cohort + year */
+function controlPool(cohort, year){
+  if(controlMode === 'never') return [NEVER];
+  // not-yet-treated by `year` (first > year), plus never-treated; exclude the cohort itself
+  return ALL.filter(g => g.id !== cohort.id && g.first > year);
+}
+function poolChange(pool, ref, year){
+  let s = 0; pool.forEach(g => s += (yObs(g,year) - yObs(g,ref))); return s/pool.length;
+}
+function attAt(cohort, year){
+  const ref = cohort.first - 1;
+  const tch = yObs(cohort,year) - yObs(cohort,ref);
+  const pool = controlPool(cohort, year);
+  const cch = poolChange(pool, ref, year);
+  return {att: tch - cch, tch, cch, ref, pool};
+}
+
+/* ===================== matrix render ===================== */
+const matrixBody = document.querySelector('#matrix tbody');
+
+function cellStatus(g, yr){
+  // for a treated cohort row
+  if(g.first === Infinity) return 'never';
+  if(yr === g.first - 1) return 'ref';
+  if(yr < g.first - 1) return 'pre';
+  return 'post';
+}
+
+function buildMatrix(){
+  matrixBody.innerHTML = '';
+  // header row
+  const hr = document.createElement('tr');
+  hr.appendChild(document.createElement('th'));
+  YEARS.forEach(yr => { const th=document.createElement('th'); th.textContent=yr; hr.appendChild(th); });
+  matrixBody.appendChild(hr);
+
+  ALL.forEach(g => {
+    const tr = document.createElement('tr');
+    const lab = document.createElement('th');
+    lab.className = 'rowlab';
+    lab.innerHTML = (g.first===Infinity)
+      ? `Never<span class="yr">control</span>`
+      : `${g.label}<span class="yr">first treated ${g.first}</span>`;
+    if(g.first !== Infinity){
+      lab.classList.add('matrix-rowtag');
+      lab.tabIndex = 0;
+      lab.setAttribute('role','button');
+      lab.addEventListener('click', ()=>selectFirstPost(g));
+      lab.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();selectFirstPost(g);} });
+    }
+    tr.appendChild(lab);
+
+    YEARS.forEach(yr => {
+      const td = document.createElement('td');
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.dataset.g = g.id; cell.dataset.yr = yr;
+      const st = cellStatus(g, yr);
+      cell.classList.add(st);
+      if(st === 'post'){
+        cell.textContent = '+' + attAt(g, yr).att.toFixed(1);
+        cell.tabIndex = 0;
+        cell.setAttribute('role','button');
+        cell.setAttribute('aria-label', `ATT for ${g.label}, ${yr}`);
+        cell.addEventListener('click', ()=>{ sel={cohort:g.id, year:yr}; refresh(); });
+        cell.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){e.preventDefault();sel={cohort:g.id,year:yr};refresh();} });
+      } else if(st === 'ref'){
+        cell.textContent = 'g−1';
+      } else if(st === 'never'){
+        cell.textContent = '·';
+      } else {
+        cell.textContent = '·';
+      }
+      td.appendChild(cell);
+      tr.appendChild(td);
+    });
+    matrixBody.appendChild(tr);
+  });
+}
+
+function selectFirstPost(g){ sel={cohort:g.id, year:g.first}; refresh(); }
+
+function getCell(gid, yr){ return matrixBody.querySelector(`.cell[data-g="${gid}"][data-yr="${yr}"]`); }
+
+function clearSelection(){
+  matrixBody.querySelectorAll('.cell').forEach(c=>{
+    c.classList.remove('sel-treat','sel-treat-ref','sel-ctrl','sel-ctrl-ref','forbidden','notyetpool');
+  });
+  matrixBody.querySelectorAll('.rowlab').forEach(l=>l.classList.remove('active'));
+}
+
+function applySelection(){
+  clearSelection();
+  const cohort = COHORTS.find(c=>c.id===sel.cohort);
+  const r = attAt(cohort, sel.year);
+  const ref = r.ref;
+
+  // mark forbidden cells (already-treated cohorts that are not in the pool) under not-yet mode
+  if(controlMode==='notyet'){
+    ALL.forEach(g=>{
+      if(g.id===cohort.id || g.first===Infinity) return;
+      const inPool = r.pool.some(p=>p.id===g.id);
+      if(!inPool){
+        const c1=getCell(g.id, ref), c2=getCell(g.id, sel.year);
+        // only flag if it is genuinely already treated at the window
+        if(g.first <= sel.year){
+          if(c1) c1.classList.add('forbidden');
+          if(c2) c2.classList.add('forbidden');
+        }
+      }
+    });
+  }
+
+  // treated cohort cells
+  const tRef = getCell(cohort.id, ref), tT = getCell(cohort.id, sel.year);
+  if(tRef) tRef.classList.add('sel-treat-ref');
+  if(tT) tT.classList.add('sel-treat');
+
+  // control pool cells
+  r.pool.forEach(p=>{
+    const cRef = getCell(p.id, ref), cT = getCell(p.id, sel.year);
+    if(cRef) cRef.classList.add('sel-ctrl-ref');
+    if(cT) cT.classList.add('sel-ctrl');
+  });
+
+  // activate row label
+  const lab = [...matrixBody.querySelectorAll('.rowlab')].find(l=>{
+    const firstCell = l.parentElement.querySelector('.cell');
+    return firstCell && firstCell.dataset.g === cohort.id;
+  });
+  if(lab) lab.classList.add('active');
+
+  renderReadout(cohort, r);
+}
+
+function renderReadout(cohort, r){
+  document.getElementById('readout-title').textContent =
+    `ATT(${cohort.first} cohort, ${sel.year})  ·  exposure e = ${sel.year - cohort.first}`;
+  const f = document.getElementById('readout-formula');
+  const poolNote = controlMode==='never' ? 'never-treated' :
+    (r.pool.length>1 ? `${r.pool.length} not-yet-treated groups` : 'not-yet-treated pool');
+  f.innerHTML =
+    `<span class="op">ATT = (</span>` +
+    `<span class="t">Y<sub>${sel.year}</sub> − Y<sub>${r.ref}</sub></span><span class="op">)</span><sub class="op" style="font-size:11px"> treated</sub> ` +
+    `<span class="op">−</span> <span class="op">(</span>` +
+    `<span class="c">Y<sub>${sel.year}</sub> − Y<sub>${r.ref}</sub></span><span class="op">)</span><sub class="op" style="font-size:11px"> control</sub><br>` +
+    `<span class="op">&nbsp;&nbsp;&nbsp;&nbsp;= (</span><span class="t">${r.tch.toFixed(1)}</span><span class="op">) − (</span><span class="c">${r.cch.toFixed(1)}</span><span class="op">) = </span>` +
+    `<span class="r">${r.att.toFixed(1)}</span>`;
+  document.getElementById('readout-note').textContent =
+    `Treated change in red, ${poolNote} change in teal, estimate in gold. Reference period is g−1 = ${r.ref}.`;
+}
+
+/* ===================== control toggle ===================== */
+const bNever = document.getElementById('ctrl-never');
+const bNotyet = document.getElementById('ctrl-notyet');
+function setMode(m){
+  controlMode = m;
+  bNever.setAttribute('aria-pressed', m==='never');
+  bNotyet.setAttribute('aria-pressed', m==='notyet');
+  refresh();
+}
+bNever.addEventListener('click', ()=>setMode('never'));
+bNotyet.addEventListener('click', ()=>setMode('notyet'));
+
+/* ===================== full refresh ===================== */
+function refresh(){
+  // recompute post-cell labels (control mode changes them under not-yet at edges)
+  matrixBody.querySelectorAll('.cell.post').forEach(c=>{
+    const g = COHORTS.find(x=>x.id===c.dataset.g);
+    c.textContent = '+' + attAt(g, +c.dataset.yr).att.toFixed(1);
+  });
+  applySelection();
+  drawEventStudy();
+}
+
+/* ===================== event study ===================== */
+function eventStudyData(){
+  const out = [];
+  for(let e=-3; e<=6; e++){
+    const vals = [];
+    COHORTS.forEach(g=>{
+      const yr = g.first + e;
+      const ref = g.first - 1;
+      if(yr < TMIN || yr > TMAX) return;
+      if(ref < TMIN) return;
+      if(e === -1) { vals.push(0); return; } // reference, normalised to 0
+      vals.push(attAt(g, yr).att);
+    });
+    if(vals.length) out.push({e, theta: vals.reduce((a,b)=>a+b,0)/vals.length, n:vals.length});
+  }
+  return out;
+}
+
+function drawEventStudy(){
+  const svg = document.getElementById('eventstudy');
+  const W=620,H=320, mL=46,mR=18,mT=18,mB=46;
+  const data = eventStudyData();
+  const xs = data.map(d=>d.e);
+  const xMin=Math.min(...xs), xMax=Math.max(...xs);
+  const yMin=-1, yMax=6;
+  const px = e => mL + (e-xMin)/(xMax-xMin)*(W-mL-mR);
+  const py = v => mT + (yMax-v)/(yMax-yMin)*(H-mT-mB);
+  const NS='http://www.w3.org/2000/svg';
+  svg.innerHTML='';
+  const add=(t,a)=>{const el=document.createElementNS(NS,t);for(const k in a)el.setAttribute(k,a[k]);svg.appendChild(el);return el;};
+
+  // gridlines + y labels
+  for(let v=0; v<=6; v+=2){
+    add('line',{x1:mL,y1:py(v),x2:W-mR,y2:py(v),stroke:'#e7e7df','stroke-width':1});
+    const tl=add('text',{x:mL-8,y:py(v)+4,'text-anchor':'end','font-size':11,fill:'#5b6670'});tl.textContent=v;
+  }
+  // zero line emphasised
+  add('line',{x1:mL,y1:py(0),x2:W-mR,y2:py(0),stroke:'#18222c','stroke-width':1.4});
+
+  // treatment onset marker between e=-1 and e=0
+  const xOn=(px(-1)+px(0))/2;
+  add('line',{x1:xOn,y1:mT,x2:xOn,y2:H-mB,stroke:'#bb8a23','stroke-width':1.2,'stroke-dasharray':'4 4'});
+  const onl=add('text',{x:xOn+5,y:mT+12,'font-size':10.5,fill:'#bb8a23','font-weight':600});onl.textContent='treatment';
+
+  // x axis + labels
+  add('line',{x1:mL,y1:H-mB,x2:W-mR,y2:H-mB,stroke:'#18222c','stroke-width':1.2});
+  xs.forEach(e=>{
+    const t=add('text',{x:px(e),y:H-mB+20,'text-anchor':'middle','font-size':11,fill:'#5b6670'});
+    t.textContent=(e>0?'+':'')+e;
+  });
+  const xt=add('text',{x:(mL+W-mR)/2,y:H-6,'text-anchor':'middle','font-size':11.5,fill:'#18222c','font-weight':600});
+  xt.textContent='years since first treatment  (e = t − g)';
+
+  // split pre / post for line styling
+  const post=data.filter(d=>d.e>=0);
+  // connecting line through post estimates
+  if(post.length>1){
+    const dpath='M'+post.map(d=>`${px(d.e)},${py(d.theta)}`).join(' L');
+    add('path',{d:dpath,fill:'none',stroke:'#b14a32','stroke-width':2.4});
+  }
+  // points
+  data.forEach(d=>{
+    const pre=d.e<0;
+    add('circle',{cx:px(d.e),cy:py(d.theta),r:pre?4.5:5.5,
+      fill:pre?'#fbfbf9':'#b14a32',stroke:pre?'#5b6670':'#b14a32','stroke-width':1.8});
+    if(d.e>=0){
+      const v=add('text',{x:px(d.e),y:py(d.theta)-11,'text-anchor':'middle','font-size':10.5,fill:'#b14a32','font-weight':600});
+      v.textContent='+'+d.theta.toFixed(1);
+    }
+  });
+}
+
+/* ===================== init ===================== */
+buildMatrix();
+refresh();
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  if(window.renderMathInElement){
+    document.querySelectorAll('[data-tex]').forEach(el=>{
+      try{ katex.render(el.getAttribute('data-tex'), el, {throwOnError:false, displayMode:true}); }catch(e){ el.textContent=el.getAttribute('data-tex'); }
+    });
+  }
+});
+window.addEventListener('load', ()=>{
+  document.querySelectorAll('[data-tex]').forEach(el=>{
+    if(el.querySelector('.katex')) return;
+    try{ katex.render(el.getAttribute('data-tex'), el, {throwOnError:false, displayMode:true}); }catch(e){}
+  });
+});
+
+/* ===================== estimator tabs ===================== */
+const tabs=[['tab-or','panel-or'],['tab-ipw','panel-ipw'],['tab-dr','panel-dr']];
+tabs.forEach(([t,p])=>{
+  document.getElementById(t).addEventListener('click', ()=>{
+    tabs.forEach(([tt,pp])=>{
+      const on = tt===t;
+      document.getElementById(tt).setAttribute('aria-selected', on);
+      document.getElementById(pp).hidden = !on;
+    });
+  });
+});
+</script>
+</body>
+</html>
