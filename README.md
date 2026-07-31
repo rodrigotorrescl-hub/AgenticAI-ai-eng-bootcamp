@@ -18,11 +18,25 @@ cp .env.example .env
 
 ## Run
 
+### API
+
 ```bash
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
 Interactive docs: http://localhost:8000/docs
+
+### Streamlit UI
+
+In a second terminal (API must already be running):
+
+```bash
+streamlit run ui/streamlit_app.py
+```
+
+Optional: set `ASK_API_URL` if the API is not at `http://localhost:8000`.
+
+The UI provides a chat interface over `POST /ask`, plus sidebar controls for system prompt, temperature, max tokens, and an API health check.
 
 ## Endpoints
 
